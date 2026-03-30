@@ -1,0 +1,179 @@
+https://github.com/ChristianGQN/aerofic.git
+base de datos "aerolinea_db"
+
+SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
+START TRANSACTION;
+SET time_zone = "+00:00";
+
+-- 1. Tabla de Usuarios
+CREATE TABLE `users` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `username` varchar(50) NOT NULL,
+  `email` varchar(100) NOT NULL,
+  `password_hash` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `username` (`username`),
+  UNIQUE KEY `email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 2. Tabla de Aeropuertos
+CREATE TABLE `aeropuertos` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `codigo_iata` varchar(3) NOT NULL,
+  `nombre` varchar(255) NOT NULL,
+  `ciudad` varchar(100) NOT NULL,
+  `tua` decimal(10,2) NOT NULL DEFAULT 500.00,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `codigo_iata` (`codigo_iata`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 3. Tabla de Aviones
+CREATE TABLE `aviones` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `modelo` varchar(100) NOT NULL,
+  `capacidad_total` int(11) NOT NULL,
+  `distribucion_filas` varchar(10) NOT NULL DEFAULT '3-3',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 4. Tabla de Vuelos
+CREATE TABLE `vuelos` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `numero_vuelo` varchar(10) NOT NULL,
+  `aeropuerto_origen_id` int(11) NOT NULL,
+  `aeropuerto_destino_id` int(11) NOT NULL,
+  `hora_salida` datetime NOT NULL,
+  `hora_llegada` datetime NOT NULL,
+  `id_avion` int(11) NOT NULL,
+  `precio_base` decimal(10,2) NOT NULL,
+  PRIMARY KEY (`id`),
+  -- Índices para búsquedas rápidas
+  KEY `aeropuerto_origen_id` (`aeropuerto_origen_id`),
+  KEY `aeropuerto_destino_id` (`aeropuerto_destino_id`),
+  KEY `id_avion` (`id_avion`),
+  CONSTRAINT `vuelos_ibfk_1` FOREIGN KEY (`aeropuerto_origen_id`) REFERENCES `aeropuertos` (`id`),
+  CONSTRAINT `vuelos_ibfk_2` FOREIGN KEY (`aeropuerto_destino_id`) REFERENCES `aeropuertos` (`id`),
+  CONSTRAINT `vuelos_ibfk_3` FOREIGN KEY (`id_avion`) REFERENCES `aviones` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 5. Tabla de Reservas
+CREATE TABLE `reservas` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `codigo_reserva` VARCHAR(20) NOT NULL UNIQUE,
+  `id_usuario` int(11) NOT NULL,
+  `id_vuelo_ida` int(11) NOT NULL,
+  `id_vuelo_regreso` int(11) DEFAULT NULL,
+  `fecha_reserva` timestamp NOT NULL DEFAULT current_timestamp(),
+  `total_pasajeros` int(11) NOT NULL,
+  `clase` VARCHAR(50) NOT NULL,
+  `tarifa` VARCHAR(50) NULL,
+  `modelo_avion` VARCHAR(100) NOT NULL,
+  `adultos` INT NOT NULL DEFAULT 1,
+  `ninos` INT NOT NULL DEFAULT 0,
+  `bebes` INT NOT NULL DEFAULT 0,
+  `precio_final` decimal(10,2) NOT NULL,
+  `precio_tarifa_adicional` DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+  `estado` enum('pendiente','confirmada','cancelada') NOT NULL DEFAULT 'pendiente',
+  `fecha_checkin` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `id_usuario` (`id_usuario`),
+  KEY `id_vuelo_ida` (`id_vuelo_ida`),
+  KEY `id_vuelo_regreso` (`id_vuelo_regreso`),
+  CONSTRAINT `reservas_ibfk_1` FOREIGN KEY (`id_usuario`) REFERENCES `users` (`id`),
+  CONSTRAINT `reservas_ibfk_2` FOREIGN KEY (`id_vuelo_ida`) REFERENCES `vuelos` (`id`),
+  CONSTRAINT `reservas_ibfk_3` FOREIGN KEY (`id_vuelo_regreso`) REFERENCES `vuelos` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 6. Tabla de Pasajeros
+CREATE TABLE `pasajeros` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `id_reserva` int(11) NOT NULL,
+  `nombre` varchar(100) NOT NULL,
+  `apellido` varchar(100) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `id_reserva` (`id_reserva`),
+  CONSTRAINT `pasajeros_ibfk_1` FOREIGN KEY (`id_reserva`) REFERENCES `reservas` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 7. Tabla de Asientos Reservados
+CREATE TABLE `asientos_reservados` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `id_reserva` int(11) NOT NULL,
+  `id_vuelo` int(11) NOT NULL,
+  `id_pasajero` int(11) NOT NULL,
+  `numero_asiento` varchar(5) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `id_reserva` (`id_reserva`),
+  KEY `id_vuelo` (`id_vuelo`),
+  KEY `id_pasajero` (`id_pasajero`),
+  UNIQUE KEY `idx_vuelo_asiento` (`id_vuelo`, `numero_asiento`),
+  CONSTRAINT `asientos_ibfk_1` FOREIGN KEY (`id_reserva`) REFERENCES `reservas` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `asientos_ibfk_2` FOREIGN KEY (`id_vuelo`) REFERENCES `vuelos` (`id`),
+  CONSTRAINT `asientos_ibfk_3` FOREIGN KEY (`id_pasajero`) REFERENCES `pasajeros` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- Aeropuertos
+INSERT INTO `aeropuertos` (`codigo_iata`, `nombre`, `ciudad`, `tua`) VALUES
+('MEX', 'Aeropuerto Internacional Benito Juárez', 'Ciudad de México', 2350.00),
+('CUN', 'Aeropuerto Internacional de Cancún', 'Cancún', 2000.00),
+('GDL', 'Aeropuerto Internacional de Guadalajara', 'Guadalajara', 2150.00),
+('MTY', 'Aeropuerto Internacional de Monterrey', 'Monterrey', 2550.00),
+('TIJ', 'Aeropuerto Internacional de Tijuana', 'Tijuana', 2420.00),
+('SJD', 'Aeropuerto Internacional de Los Cabos', 'Los Cabos', 5450.00),
+('LAX', 'Aeropuerto Internacional de Los Ángeles', 'Los Ángeles', 5150.00),
+('MIA', 'Aeropuerto Internacional de Miami', 'Miami', 5500.00),
+('JFK', 'Aeropuerto Internacional John F. Kennedy', 'Nueva York', 5130.00),
+('ORD', 'Aeropuerto Internacional O\'Hare', 'Chicago', 7500.00);
+
+-- Aviones
+INSERT INTO `aviones` (`modelo`, `capacidad_total`, `distribucion_filas`) VALUES
+('Airbus A320', 186, '3-3'),
+('Boeing 737', 188, '3-3'),
+('Embraer E190', 100, '2-2'),
+('Airbus A321', 220, '3-3'),
+('Boeing 787-8', 242, '3-3-3'),
+('Bombardier CRJ700', 70, '2-2'),
+('Boeing 777', 314, '3-4-3');
+
+
+
+COMMIT;
+
+--------
+ALTER TABLE `reservas` 
+ADD COLUMN `modelo_avion` VARCHAR(100) NOT NULL AFTER `tarifa`;
+--------
+ALTER TABLE `reservas` 
+ADD COLUMN `codigo_reserva` VARCHAR(20) NOT NULL UNIQUE AFTER `id`;
+
+
+
+
+
+
+
+AeroFic Cliente
+Cliente ID: AeX0P8ej1XE19zPsNQn9mzzOCx235OqlZg4VsISuZmYju3c5IThHl_vQGHDxLx4k84RiGvnHEvHGiOAM
+Secret Key: EJ8X6eIL_2ph8KvLW3PacoMsXSViuub-J-Uj-RMXAwduuibFWr4jRI4XP4IfBWKCXFRaAFr7N9tbadGe}
+
+
+App AeroFic
+Cliente ID: AeehWW64amiO1wuRDn_Y5v5BfzMe-FeNAjsLJV0Em_r_4-ABjsR_ctLabySs-RxDpZsaj9r4_PKhu7OT
+Secret Key: EEsU4x0CxwOEnRI1RrTbF-KbiKujl1KhpyHgj9ysww0W_jYCxZcmJL1Z9cjqMO2nnIhra-JPwbbf9qmQ
+
+---------------------------------------------------------------------------------------------
+
+Aerofic (Empresa)
+Revisamos: https://sandbox.paypal.com
+
+Correo (Empresa): sb-znakl47743348@business.example.com
+COntraseña (Empresa): MZ>7j3fC
+
+Correo (Cliente):sb-0jguz47729559@personal.example.com
+Contraseña (Cliente): 1]93q+5W
+
+
+https://gemini.google.com/share/0fa2b0d0e77e
+
