@@ -372,5 +372,5 @@ require_once 'src/Vistas/header.php';
         </div>
     </div>
 </div>
-
+<!-- jj -->
 <?php require_once 'src/Vistas/footer.php'; ?>
